@@ -498,6 +498,125 @@ const avatarInitial = computed(() => (profile.name || profile.username || '?')[0
 @media (max-width: 820px) {
   .wrap {
     grid-template-columns: 1fr;
+    gap: 1rem;
+    padding: 1rem 1rem calc(2rem + env(safe-area-inset-bottom));
+  }
+  .profile-card {
+    display: grid;
+    grid-template-columns: 68px minmax(0, 1fr);
+    column-gap: 0.9rem;
+    align-items: center;
+    padding: 1.1rem;
+    text-align: left;
+  }
+  .profile-card .big-av {
+    grid-row: 1 / span 2;
+    width: 68px;
+    height: 68px;
+    margin: 0;
+    font-size: 1.6rem;
+  }
+  .profile-card h3 {
+    align-self: end;
+    font-size: 1.08rem;
+  }
+  .profile-card .no {
+    align-self: start;
+    margin-bottom: 0;
+    line-height: 1.5;
+  }
+  .p-stats {
+    grid-column: 1 / -1;
+    margin-top: 1rem;
+    padding-top: 0.9rem;
+  }
+  .side-menu {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    gap: 0.5rem;
+    margin-top: 1rem;
+    overflow-x: auto;
+    padding-bottom: 0.15rem;
+    scrollbar-width: none;
+  }
+  .side-menu::-webkit-scrollbar {
+    display: none;
+  }
+  .side-menu button {
+    min-width: max-content;
+    min-height: 42px;
+    justify-content: center;
+    flex: 1 0 auto;
+    padding: 0.65rem 0.8rem;
+    background: #f8fafc;
+  }
+  .content {
+    min-height: 320px;
+    padding: 1.15rem 1rem;
+  }
+  .content h2 {
+    margin-bottom: 1rem;
+  }
+  .club-row {
+    gap: 0.7rem;
+    padding: 0.85rem;
+  }
+  .club-row .ic {
+    width: 44px;
+    height: 44px;
+  }
+  .quit {
+    min-height: 40px;
+  }
+  .form-row {
+    max-width: none;
+  }
+  .form-row input,
+  .form-row select {
+    min-height: 46px;
+  }
+  .avatar-upload {
+    align-items: flex-start;
+  }
+  .avatar-tip {
+    line-height: 1.6;
+  }
+  .save {
+    width: 100%;
+    min-height: 46px;
+  }
+  .toast-wrap {
+    top: auto;
+    right: 0.75rem;
+    bottom: calc(74px + env(safe-area-inset-bottom));
+    left: 0.75rem;
+  }
+  .toast {
+    text-align: center;
+  }
+}
+
+@media (max-width: 420px) {
+  .profile-card {
+    grid-template-columns: 58px minmax(0, 1fr);
+  }
+  .profile-card .big-av {
+    width: 58px;
+    height: 58px;
+  }
+  .side-menu button {
+    font-size: 0.86rem;
+  }
+  .club-row {
+    flex-wrap: wrap;
+  }
+  .club-row .g {
+    flex-basis: calc(100% - 54px);
+  }
+  .club-row .quit {
+    width: 100%;
+    margin-left: 54px;
+    width: calc(100% - 54px);
   }
 }
 </style>

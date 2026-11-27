@@ -24,9 +24,15 @@ router.get('/', async (req, res) => {
     SELECT a.id, a.club_id, a.title, a.place, a.description,
            a.month, a.day, a.status, a.limit_count,
            c.name AS club_name, c.icon AS club_icon, c.c1, c.c2,
-           (SELECT COUNT(*) FROM s_activity_signup s WHERE s.activity_id = a.id AND s.status = '已通过') AS signed_count
+           COALESCE(signup_stats.signed_count, 0) AS signed_count
     FROM s_activity a
     JOIN s_club c ON c.id = a.club_id
+    LEFT JOIN (
+      SELECT activity_id, COUNT(*) AS signed_count
+      FROM s_activity_signup
+      WHERE status = '已通过'
+      GROUP BY activity_id
+    ) signup_stats ON signup_stats.activity_id = a.id
     WHERE 1=1`;
   const params = [];
   if (status && status !== '全部') {

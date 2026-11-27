@@ -461,8 +461,90 @@ button:disabled {
   }
 }
 @media (max-width: 600px) {
+  .hero {
+    padding: 1.35rem 1rem 0.4rem;
+  }
+  .hero h2 {
+    font-size: 1.4rem;
+  }
+  .hero p {
+    font-size: 0.9rem;
+    line-height: 1.65;
+  }
+  .wrap {
+    gap: 1rem;
+    padding: 0.85rem 1rem calc(2rem + env(safe-area-inset-bottom));
+  }
+  .panel {
+    padding: 1rem;
+    border-radius: 15px;
+  }
+  .panel > h3 {
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-bottom: 0.9rem;
+    font-size: 1.05rem;
+  }
+  .panel > h3 .cnt {
+    font-size: 0.76rem;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 46px minmax(0, 1fr);
+    gap: 0.7rem;
+    align-items: center;
+    padding: 0.85rem;
+  }
+  .row:hover {
+    box-shadow: none;
+  }
+  .row .ic {
+    width: 46px;
+    height: 46px;
+  }
+  .row h4 {
+    font-size: 0.96rem;
+  }
+  .row .r {
+    line-height: 1.55;
+  }
+  .badge {
+    grid-column: 1 / -1;
+    justify-self: start;
+    margin-top: 0.15rem;
+  }
+  .quit,
+  .cancel {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-height: 42px;
+    margin-top: 0.15rem;
+  }
   .grid {
     grid-template-columns: 1fr;
+    gap: 0.9rem;
+  }
+  .card:hover {
+    transform: none;
+    box-shadow: none;
+  }
+  .card .cover {
+    height: 140px;
+  }
+  .apply {
+    min-height: 42px;
+  }
+  .empty {
+    padding: 1.5rem 0.75rem;
+  }
+  .toast-wrap {
+    top: auto;
+    right: 0.75rem;
+    bottom: calc(74px + env(safe-area-inset-bottom));
+    left: 0.75rem;
+  }
+  .toast {
+    text-align: center;
   }
 }
 </style>

@@ -1,9 +1,10 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import HomeView from '../views/HomeView.vue'
-import AdminLayout from '../views/admin/AdminLayout.vue'
-import StudentLayout from '../views/student/StudentLayout.vue'
 import { useUserStore } from '../stores/user'
 import { roleFromPath, readToken, readUser } from '../utils/authStorage'
+
+const HomeView = () => import('../views/HomeView.vue')
+const AdminLayout = () => import('../views/admin/AdminLayout.vue')
+const StudentLayout = () => import('../views/student/StudentLayout.vue')
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -31,6 +32,7 @@ const router = createRouter({
         { path: 'activities', name: 'student-activities', component: () => import('../views/student/StudentActivities.vue') },
       ],
     },
+    { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 })
 

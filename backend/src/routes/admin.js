@@ -72,52 +72,115 @@ router.get('/dashboard', async (req, res) => {
   const catMap = Object.fromEntries(catRows.map((r) => [r.category, r.c]));
   const category = { labels: CATS, counts: CATS.map((c) => catMap[c] || 0) };
 
-  // 趋势：近半年 = 6 个月，本月 = 4 周，本年 = 12 月，全部 = 6 月
-  let months = 6;
-  if (range === '本年') months = 12;
-  if (range === '全部') months = 12;
+  // 趋势：本月按 4 周；近半年取最近 6 个自然月；本年从 1 月开始；全部显示近 12 月。
   const now = new Date();
-  const labels = [];
-  const keys = [];
-  for (let i = months - 1; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    labels.push(`${d.getMonth() + 1}月`);
-    keys.push(`${y}-${m}`);
+  const isCurrentMonth = range === '本月';
+  let labels = [];
+  let keys = [];
+  let rangeStart;
+  let rangeEnd;
+
+  if (isCurrentMonth) {
+    rangeStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    rangeEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    labels = ['第1周', '第2周', '第3周', '第4周'];
+    keys = labels.map((_, index) => {
+      const start = new Date(rangeStart);
+      start.setDate(start.getDate() + index * 7);
+      const end = new Date(start);
+      end.setDate(end.getDate() + 7);
+      return [start, end > rangeEnd ? rangeEnd : end];
+    });
+  } else {
+    const monthCount =
+      range === '近半年'
+        ? 6
+        : range === '本年'
+          ? now.getMonth() + 1
+          : 12;
+    const startMonth = range === '本年' ? 0 : now.getMonth() - monthCount + 1;
+    rangeStart = new Date(now.getFullYear(), startMonth, 1);
+    rangeEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+
+    for (let i = 0; i < monthCount; i++) {
+      const d = new Date(rangeStart.getFullYear(), rangeStart.getMonth() + i, 1);
+      labels.push(`${d.getMonth() + 1}月`);
+      keys.push(
+        `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`,
+      );
+    }
   }
-  const monthSql = keys.map(() => '?').join(',');
-  const [memberTrend, actTrend] = await Promise.all([
-    query(
-      `SELECT DATE_FORMAT(COALESCE(join_date, CURDATE()), '%Y-%m') AS m, COUNT(*) AS c
-       FROM s_club_member
-       WHERE DATE_FORMAT(COALESCE(join_date, CURDATE()), '%Y-%m') IN (${monthSql})
-       GROUP BY m`,
-      keys,
-    ),
-    query(
-      `SELECT DATE_FORMAT(created_at, '%Y-%m') AS m, COUNT(*) AS c
-       FROM s_activity
-       WHERE DATE_FORMAT(created_at, '%Y-%m') IN (${monthSql})
-       GROUP BY m`,
-      keys,
-    ),
-  ]);
-  const mMap = Object.fromEntries(memberTrend.map((r) => [r.m, r.c]));
-  const aMap = Object.fromEntries(actTrend.map((r) => [r.m, r.c]));
-  const trend = {
-    labels,
-    members: keys.map((k) => mMap[k] || 0),
-    acts: keys.map((k) => aMap[k] || 0),
-  };
+
+  let members;
+  let acts;
+  if (isCurrentMonth) {
+    const weekSelect = keys
+      .map(
+        (_, index) =>
+          `SUM(COALESCE(join_date, CURDATE()) >= ? AND COALESCE(join_date, CURDATE()) < ?) AS w${index}`,
+      )
+      .join(', ');
+    const actWeekSelect = keys
+      .map(
+        (_, index) =>
+          `SUM(created_at >= ? AND created_at < ?) AS w${index}`,
+      )
+      .join(', ');
+    const bucketParams = keys.flat();
+    const [memberWeeks, actWeeks] = await Promise.all([
+      query(
+        `SELECT ${weekSelect}
+         FROM s_club_member
+         WHERE (join_date >= ? AND join_date < ?) OR join_date IS NULL`,
+        [...bucketParams, rangeStart, rangeEnd],
+      ),
+      query(
+        `SELECT ${actWeekSelect}
+         FROM s_activity
+         WHERE created_at >= ? AND created_at < ?`,
+        [...bucketParams, rangeStart, rangeEnd],
+      ),
+    ]);
+    members = keys.map((_, index) => Number(memberWeeks[0]?.[`w${index}`] || 0));
+    acts = keys.map((_, index) => Number(actWeeks[0]?.[`w${index}`] || 0));
+  } else {
+    const [memberTrend, actTrend] = await Promise.all([
+      query(
+        `SELECT DATE_FORMAT(COALESCE(join_date, CURDATE()), '%Y-%m') AS m, COUNT(*) AS c
+         FROM s_club_member
+         WHERE (join_date >= ? AND join_date < ?) OR join_date IS NULL
+         GROUP BY m`,
+        [rangeStart, rangeEnd],
+      ),
+      query(
+        `SELECT DATE_FORMAT(created_at, '%Y-%m') AS m, COUNT(*) AS c
+         FROM s_activity
+         WHERE created_at >= ? AND created_at < ?
+         GROUP BY m`,
+        [rangeStart, rangeEnd],
+      ),
+    ]);
+    const mMap = Object.fromEntries(memberTrend.map((r) => [r.m, r.c]));
+    const aMap = Object.fromEntries(actTrend.map((r) => [r.m, r.c]));
+    members = keys.map((key) => Number(mMap[key] || 0));
+    acts = keys.map((key) => Number(aMap[key] || 0));
+  }
+
+  const trend = { labels, members, acts };
 
   // 近期活动（最新 6 条）
   const recent = await query(
     `SELECT a.id, a.title AS name, c.name AS club,
             CONCAT(a.month, '-', a.day) AS date,
-            (SELECT COUNT(*) FROM s_activity_signup WHERE activity_id = a.id) AS signed,
+            COALESCE(s.signed, 0) AS signed,
             a.limit_count AS \`limit\`, a.status
-     FROM s_activity a JOIN s_club c ON c.id = a.club_id
+     FROM s_activity a
+     JOIN s_club c ON c.id = a.club_id
+     LEFT JOIN (
+       SELECT activity_id, COUNT(*) AS signed
+       FROM s_activity_signup
+       GROUP BY activity_id
+     ) s ON s.activity_id = a.id
      ORDER BY a.id DESC LIMIT 6`,
   );
   const activities = recent.map((r) => ({
@@ -210,10 +273,21 @@ router.get('/clubs', async (req, res) => {
   const rows = await query(
     `SELECT c.id, c.name, c.category AS cat, c.leader AS owner, c.found_date AS date,
             c.member_limit AS memberLimit, c.recruit,
-            (SELECT COUNT(*) FROM s_club_member WHERE club_id = c.id) AS members,
-            (SELECT COUNT(*) FROM s_club_application
-              WHERE club_id = c.id AND status = '审核中') AS pending
-     FROM s_club c ORDER BY c.id ASC`,
+            COALESCE(m.members, 0) AS members,
+            COALESCE(ap.pending, 0) AS pending
+     FROM s_club c
+     LEFT JOIN (
+       SELECT club_id, COUNT(*) AS members
+       FROM s_club_member
+       GROUP BY club_id
+     ) m ON m.club_id = c.id
+     LEFT JOIN (
+       SELECT club_id, COUNT(*) AS pending
+       FROM s_club_application
+       WHERE status = '审核中'
+       GROUP BY club_id
+     ) ap ON ap.club_id = c.id
+     ORDER BY c.id ASC`,
   );
   res.json({
     ok: true,
@@ -407,10 +481,18 @@ router.get('/activities', async (req, res) => {
   const kw = (req.query.kw || '').toString().trim();
   let sql = `SELECT a.id, a.title AS name, c.name AS club,
                     CONCAT(a.month, '-', a.day) AS date,
-                    (SELECT COUNT(*) FROM s_activity_signup WHERE activity_id = a.id) AS signed,
-                    (SELECT COUNT(*) FROM s_activity_signup WHERE activity_id = a.id AND status = '待审批') AS pending,
+                    COALESCE(s.signed, 0) AS signed,
+                    COALESCE(s.pending, 0) AS pending,
                     a.limit_count AS \`limit\`, a.status
-             FROM s_activity a JOIN s_club c ON c.id = a.club_id`;
+             FROM s_activity a
+             JOIN s_club c ON c.id = a.club_id
+             LEFT JOIN (
+               SELECT activity_id,
+                      COUNT(*) AS signed,
+                      SUM(status = '待审批') AS pending
+               FROM s_activity_signup
+               GROUP BY activity_id
+             ) s ON s.activity_id = a.id`;
   const params = [];
   if (kw) {
     sql += ' WHERE a.title LIKE ? OR c.name LIKE ?';

@@ -45,8 +45,13 @@ router.get('/', async (req, res) => {
   let sql = `
     SELECT id, name, category, icon, c1, c2, dept, leader, teacher,
            brief, member_limit, recruit, found_date, cover,
-           (SELECT COUNT(*) FROM s_club_member m WHERE m.club_id = c.id) AS member_count
+           COALESCE(member_stats.member_count, 0) AS member_count
     FROM s_club c
+    LEFT JOIN (
+      SELECT club_id, COUNT(*) AS member_count
+      FROM s_club_member
+      GROUP BY club_id
+    ) member_stats ON member_stats.club_id = c.id
     WHERE 1=1`;
   const params = [];
   if (category && category !== '全部') {

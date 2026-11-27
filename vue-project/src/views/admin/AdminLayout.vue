@@ -37,6 +37,9 @@ async function logout() {
           ><span>活动管理</span></RouterLink
         >
       </nav>
+      <button class="mobile-logout" @click="logout">
+        <i class="fas fa-right-from-bracket"></i><span>退出</span>
+      </button>
       <div class="sidebar-user">
         <div class="avatar">{{ initial }}</div>
         <div class="info">
@@ -180,22 +183,79 @@ async function logout() {
 .sidebar-user .logout:hover {
   background: rgba(255, 255, 255, 0.3);
 }
+.mobile-logout {
+  display: none;
+}
 @media (max-width: 720px) {
-  .sidebar {
-    width: 72px;
+  .layout {
+    display: block;
+    padding-bottom: calc(66px + env(safe-area-inset-bottom));
   }
-  .brand .title,
-  .nav a span,
+  .sidebar {
+    position: fixed;
+    z-index: 80;
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 0.25rem;
+    padding: 0.45rem 0.55rem calc(0.45rem + env(safe-area-inset-bottom));
+    background: rgba(88, 85, 189, 0.97);
+    box-shadow: 0 -8px 24px rgba(31, 41, 82, 0.16);
+    backdrop-filter: blur(14px);
+  }
+  .brand,
   .sidebar-foot,
-  .sidebar-user .info {
+  .sidebar-user {
     display: none;
   }
-  .sidebar-user {
-    flex-direction: column;
-    padding: 0.5rem;
+  .nav {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.2rem;
   }
   .nav a {
+    min-height: 52px;
+    flex-direction: column;
+    gap: 0.1rem;
     justify-content: center;
+    padding: 0.3rem 0.15rem;
+    border-radius: 10px;
+    font-size: 0.7rem;
+    line-height: 1.2;
+  }
+  .nav a i {
+    width: auto;
+    font-size: 1.05rem;
+  }
+  .nav a.active {
+    background: rgba(255, 255, 255, 0.22);
+  }
+  .mobile-logout {
+    display: flex;
+    width: 54px;
+    flex: 0 0 54px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.1rem;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.82);
+    font-size: 0.7rem;
+  }
+  .mobile-logout i {
+    font-size: 1rem;
+  }
+  .mobile-logout:active {
+    background: rgba(255, 255, 255, 0.14);
   }
 }
 </style>

@@ -12,12 +12,17 @@ const router = express.Router();
 // 学生：username 可省略，会自动等于 studentId（用学号登录）
 router.post('/register', async (req, res) => {
   try {
-    let { username, password, realName, studentId, college, phone, role } =
+    let { username, password, realName, studentId, college, phone } =
       req.body || {};
-    role = role === 'admin' ? 'admin' : 'student';
+    // 公开注册永远只能创建学生账号，管理员账号必须由受控流程创建。
+    const role = 'student';
 
     // 学号规范化
-    const sid = (studentId || '').trim();
+    const sid = String(studentId || '').trim();
+    const pwd = typeof password === 'string' ? password : '';
+    const name = String(realName || '').trim();
+    const normalizedPhone = phone ? String(phone).trim() : null;
+    const normalizedCollege = college ? String(college).trim() : null;
     // 学生必须以学号做账号；username 未填时 = 学号
     if (!username || !String(username).trim()) username = sid;
     username = String(username).trim();
@@ -25,7 +30,7 @@ router.post('/register', async (req, res) => {
     // 基础校验
     if (!username)
       return res.status(400).json({ ok: false, msg: '请填写学号' });
-    if (!password || !realName)
+    if (!pwd || !name)
       return res
         .status(400)
         .json({ ok: false, msg: '姓名、密码为必填项' });
@@ -35,12 +40,32 @@ router.post('/register', async (req, res) => {
       return res
         .status(400)
         .json({ ok: false, msg: '账号长度需 4-20 字符' });
-    if (password.length < 6)
+    if (pwd.length < 6)
       return res
         .status(400)
         .json({ ok: false, msg: '密码至少 6 位' });
+    if (Buffer.byteLength(pwd, 'utf8') > 72)
+      return res
+        .status(400)
+        .json({ ok: false, msg: '密码不能超过 72 个字符' });
+    if (sid.length > 20)
+      return res
+        .status(400)
+        .json({ ok: false, msg: '学号不能超过 20 个字符' });
+    if (name.length > 50)
+      return res
+        .status(400)
+        .json({ ok: false, msg: '姓名不能超过 50 个字符' });
+    if (normalizedCollege && normalizedCollege.length > 100)
+      return res
+        .status(400)
+        .json({ ok: false, msg: '学院名称不能超过 100 个字符' });
+    if (normalizedPhone && !/^1[3-9]\d{9}$/.test(normalizedPhone))
+      return res
+        .status(400)
+        .json({ ok: false, msg: '手机号格式不正确' });
 
-    const hash = await bcrypt.hash(password, 10);
+    const hash = await bcrypt.hash(pwd, 10);
 
     const result = await query(
       `INSERT INTO s_user
@@ -49,10 +74,10 @@ router.post('/register', async (req, res) => {
       [
         username,
         hash,
-        realName,
+        name,
         sid || null,
-        phone || null,
-        college || null,
+        normalizedPhone,
+        normalizedCollege,
         role,
       ],
     );
@@ -60,7 +85,7 @@ router.post('/register', async (req, res) => {
     return res.json({
       ok: true,
       msg: '注册成功',
-      data: { id: result.insertId, username, realName },
+      data: { id: result.insertId, username, realName: name },
     });
   } catch (e) {
     // MySQL 唯一键冲突
@@ -86,11 +111,14 @@ router.post('/register', async (req, res) => {
 router.post('/login', async (req, res) => {
   try {
     const { username, password } = req.body || {};
-    const account = (username || '').trim();
-    if (!account || !password)
+    const account = String(username || '').trim();
+    const pwd = typeof password === 'string' ? password : '';
+    if (!account || !pwd)
       return res
         .status(400)
         .json({ ok: false, msg: '请输入账号/学号和密码' });
+    if (account.length > 50 || Buffer.byteLength(pwd, 'utf8') > 72)
+      return res.status(400).json({ ok: false, msg: '账号或密码格式不正确' });
 
     const rows = await query(
       `SELECT id, username, password, real_name, student_id, phone, college, role, status, avatar
@@ -104,7 +132,7 @@ router.post('/login', async (req, res) => {
     if (Number(user.status) === 0)
       return res.status(403).json({ ok: false, msg: '账号已被禁用' });
 
-    const passOk = await bcrypt.compare(password, user.password);
+    const passOk = await bcrypt.compare(pwd, user.password);
     if (!passOk)
       return res.status(401).json({ ok: false, msg: '用户名或密码错误' });
 

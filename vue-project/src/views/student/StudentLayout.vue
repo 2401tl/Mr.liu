@@ -11,6 +11,10 @@ function isActive(name) {
   return route.name === name
 }
 
+function isClubSection() {
+  return route.name === 'student-clubs' || route.name === 'student-club-detail'
+}
+
 const initial = () => (store.displayName || '?')[0]
 
 const menuOpen = ref(false)
@@ -52,8 +56,7 @@ function onLogout() {
       <div class="inner">
         <div class="logo"><i class="fas fa-people-group"></i>高校社团</div>
         <nav class="nav-links">
-          <RouterLink to="/student/clubs" :class="{ active: isActive('student-clubs') }">社团浏览</RouterLink>
-          <RouterLink to="/student/clubs/1" :class="{ active: isActive('student-club-detail') }">社团详情</RouterLink>
+          <RouterLink to="/student/clubs" :class="{ active: isClubSection() }">社团浏览</RouterLink>
           <RouterLink to="/student/join" :class="{ active: isActive('student-join') }">入团退团</RouterLink>
           <RouterLink to="/student/activities" :class="{ active: isActive('student-activities') }">活动浏览</RouterLink>
           <RouterLink to="/student/profile" :class="{ active: isActive('student-profile') }">个人中心</RouterLink>
@@ -83,6 +86,21 @@ function onLogout() {
     </header>
 
     <RouterView />
+
+    <nav class="mobile-nav" aria-label="学生端主导航">
+      <RouterLink to="/student/clubs" :class="{ active: isClubSection() }">
+        <i class="fas fa-compass"></i><span>社团</span>
+      </RouterLink>
+      <RouterLink to="/student/join" :class="{ active: isActive('student-join') }">
+        <i class="fas fa-user-plus"></i><span>入团</span>
+      </RouterLink>
+      <RouterLink to="/student/activities" :class="{ active: isActive('student-activities') }">
+        <i class="fas fa-calendar-check"></i><span>活动</span>
+      </RouterLink>
+      <RouterLink to="/student/profile" :class="{ active: isActive('student-profile') }">
+        <i class="fas fa-user"></i><span>我的</span>
+      </RouterLink>
+    </nav>
   </div>
 </template>
 
@@ -223,6 +241,9 @@ function onLogout() {
   background: #e2e8f0;
   margin: 0.4rem 0;
 }
+.mobile-nav {
+  display: none;
+}
 /* 过渡动画 */
 .fade-enter-active,
 .fade-leave-active {
@@ -233,12 +254,65 @@ function onLogout() {
   opacity: 0;
   transform: translateY(-6px);
 }
-@media (max-width: 600px) {
+@media (max-width: 760px) {
+  .student-shell {
+    padding-bottom: calc(68px + env(safe-area-inset-bottom));
+  }
+  .navbar .inner {
+    min-height: 60px;
+    padding: 0.6rem 1rem;
+  }
+  .navbar .logo {
+    gap: 0.5rem;
+    font-size: 1rem;
+  }
+  .navbar .logo i {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+  }
   .nav-links {
     display: none;
   }
   .me-name {
     display: none;
+  }
+  .mobile-nav {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 80;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.25rem;
+    padding: 0.4rem 0.6rem calc(0.4rem + env(safe-area-inset-bottom));
+    background: rgba(255, 255, 255, 0.96);
+    border-top: 1px solid rgba(148, 163, 184, 0.22);
+    box-shadow: 0 -8px 24px rgba(31, 41, 82, 0.08);
+    backdrop-filter: blur(14px);
+  }
+  .mobile-nav a {
+    display: flex;
+    min-width: 0;
+    min-height: 52px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.15rem;
+    border-radius: 12px;
+    color: #7c8799;
+    text-decoration: none;
+    font-size: 0.72rem;
+    line-height: 1.2;
+  }
+  .mobile-nav a i {
+    font-size: 1.05rem;
+  }
+  .mobile-nav a.active {
+    color: #4f46e5;
+    background: #eef2ff;
+    font-weight: 700;
   }
 }
 </style>

@@ -33,8 +33,14 @@ const upload = multer({
 router.get('/clubs', async (req, res) => {
   const rows = await query(
     `SELECT c.*, m.role AS my_role, m.join_date AS my_join_date,
-            (SELECT COUNT(*) FROM s_club_member m2 WHERE m2.club_id = c.id) AS member_count
-     FROM s_club_member m JOIN s_club c ON c.id = m.club_id
+            COALESCE(member_stats.member_count, 0) AS member_count
+     FROM s_club_member m
+     JOIN s_club c ON c.id = m.club_id
+     LEFT JOIN (
+       SELECT club_id, COUNT(*) AS member_count
+       FROM s_club_member
+       GROUP BY club_id
+     ) member_stats ON member_stats.club_id = c.id
      WHERE m.user_id = ?
      ORDER BY m.join_date DESC`,
     [req.user.id],

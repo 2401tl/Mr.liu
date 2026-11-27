@@ -292,7 +292,7 @@ onMounted(() => {
       </div>
       <div v-if="appsLoading" class="notice">加载中…</div>
       <div v-else class="table-wrap">
-        <table>
+        <table class="data-table">
         <thead>
           <tr>
             <th>申请人</th>
@@ -307,16 +307,16 @@ onMounted(() => {
         </thead>
         <tbody>
           <tr v-for="a in apps" :key="a.id">
-            <td>{{ a.applicant }}</td>
-            <td>{{ a.applicantNo }}</td>
-            <td>{{ a.clubName }}</td>
-            <td>{{ a.clubCat }}</td>
-            <td>{{ a.applyTime }}</td>
-            <td>
+            <td data-label="申请人">{{ a.applicant }}</td>
+            <td data-label="学号">{{ a.applicantNo }}</td>
+            <td data-label="申请社团">{{ a.clubName }}</td>
+            <td data-label="社团分类">{{ a.clubCat }}</td>
+            <td data-label="申请时间">{{ a.applyTime }}</td>
+            <td data-label="状态">
               <span class="tag" :class="a.statusKey">{{ a.status }}</span>
             </td>
-            <td>{{ a.reason || "—" }}</td>
-            <td>
+            <td data-label="备注">{{ a.reason || "—" }}</td>
+            <td data-label="操作">
               <template v-if="a.status === '审核中'">
                 <button class="btn ok" @click="act(a)">通过</button>
                 <button class="btn no" @click="openReject(a)">驳回</button>
@@ -336,7 +336,7 @@ onMounted(() => {
     <div v-if="view === 'clubs'" class="panel">
       <div v-if="clubsLoading" class="notice">加载中…</div>
       <div v-else class="table-wrap">
-        <table>
+        <table class="data-table">
         <thead>
           <tr>
             <th>社团名称</th>
@@ -351,21 +351,21 @@ onMounted(() => {
         </thead>
         <tbody>
           <tr v-for="c in clubs" :key="c.id">
-            <td>{{ c.name }}</td>
-            <td>{{ c.cat }}</td>
-            <td>{{ c.owner }}</td>
-            <td>{{ c.members }} / {{ c.memberLimit }}</td>
-            <td>
+            <td data-label="社团名称">{{ c.name }}</td>
+            <td data-label="分类">{{ c.cat }}</td>
+            <td data-label="负责人">{{ c.owner }}</td>
+            <td data-label="成员数">{{ c.members }} / {{ c.memberLimit }}</td>
+            <td data-label="待审批">
               <span v-if="c.pending > 0" class="badge">{{ c.pending }}</span>
               <span v-else class="muted">—</span>
             </td>
-            <td>{{ c.date }}</td>
-            <td>
+            <td data-label="成立日期">{{ c.date }}</td>
+            <td data-label="招新状态">
               <span class="tag" :class="c.recruit ? 'approved' : 'rejected'">
                 {{ c.recruit ? "开放招新" : "已停招" }}
               </span>
             </td>
-            <td>
+            <td data-label="操作">
               <button class="btn danger" @click="del(c)">删除</button>
             </td>
           </tr>
@@ -976,5 +976,190 @@ tbody tr:hover {
 }
 .cover-remove:hover {
   background: #ef4444;
+}
+
+@media (max-width: 720px) {
+  .main {
+    padding: 1rem 1rem calc(1.5rem + env(safe-area-inset-bottom));
+  }
+  .topbar {
+    align-items: flex-start;
+    gap: 0.6rem;
+    padding: 0.9rem 1rem;
+    border-radius: 14px;
+    margin-bottom: 0.85rem;
+  }
+  .topbar-left {
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+  .topbar h1 {
+    font-size: 1.15rem;
+  }
+  .user-chip {
+    font-size: 0;
+  }
+  .user-chip .avatar {
+    width: 34px;
+    height: 34px;
+    font-size: 0.85rem;
+  }
+  .btn.primary {
+    min-height: 40px;
+    padding: 0.45rem 0.8rem;
+  }
+  .view-tabs {
+    gap: 0.5rem;
+    margin-bottom: 0.8rem;
+  }
+  .view-tabs button {
+    min-height: 42px;
+    flex: 1;
+    justify-content: center;
+    padding: 0.5rem 0.7rem;
+  }
+  .panel {
+    padding: 0.85rem;
+    border-radius: 14px;
+  }
+  .tabs {
+    gap: 0.4rem;
+    margin-bottom: 0.9rem;
+    overflow-x: auto;
+    padding-bottom: 0.15rem;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .tabs button {
+    min-height: 38px;
+    flex: 0 0 auto;
+    padding: 0.45rem 0.9rem;
+    white-space: nowrap;
+  }
+  .data-table {
+    min-width: 0;
+  }
+  .data-table thead {
+    display: none;
+  }
+  .data-table,
+  .data-table tbody,
+  .data-table tr,
+  .data-table td {
+    display: block;
+    width: 100%;
+  }
+  .data-table tbody tr {
+    margin-bottom: 0.75rem;
+    padding: 0.75rem;
+    border: 1px solid #eef1f7;
+    border-radius: 12px;
+  }
+  .data-table tbody tr:last-child {
+    margin-bottom: 0;
+  }
+  .data-table tbody tr:hover {
+    background: #fff;
+  }
+  .data-table tbody td {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 1rem;
+    padding: 0.55rem 0.1rem;
+    border-bottom: 1px dashed #eef1f7;
+    white-space: normal;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+  .data-table tbody td:last-child {
+    border-bottom: none;
+    padding-top: 0.7rem;
+  }
+  .data-table tbody td::before {
+    content: attr(data-label);
+    margin-right: auto;
+    flex: 0 0 auto;
+    color: #94a3b8;
+    font-size: 0.76rem;
+    text-align: left;
+  }
+  .data-table .btn {
+    min-height: 38px;
+    margin-right: 0;
+    padding: 0.4rem 1rem;
+  }
+  .data-table .empty {
+    display: block !important;
+    padding: 2rem 0;
+    border: none;
+    text-align: center;
+  }
+  .data-table .empty::before {
+    display: none;
+  }
+  .modal-mask {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .modal {
+    width: 100%;
+    max-width: none !important;
+    max-height: 92dvh;
+    border-radius: 20px 20px 0 0;
+  }
+  .modal-header {
+    padding: 0.9rem 1rem;
+  }
+  .modal-close {
+    width: 40px;
+    height: 40px;
+  }
+  .modal-body {
+    padding: 1rem;
+  }
+  .modal-foot {
+    gap: 0.5rem;
+    padding: 0.8rem 1rem calc(0.8rem + env(safe-area-inset-bottom));
+  }
+  .modal-foot .btn {
+    min-height: 44px;
+    flex: 1;
+    margin-right: 0;
+  }
+  .frow {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .fcell {
+    margin-bottom: 0.8rem;
+  }
+  .fcell input,
+  .fcell select,
+  .fcell textarea {
+    min-height: 46px;
+  }
+  .chk-cell {
+    justify-content: flex-start;
+    min-height: 46px;
+  }
+  .chk-cell .chk {
+    margin-top: 0;
+  }
+  .cover-preview {
+    height: 145px;
+  }
+  .toast-wrap {
+    top: auto;
+    right: 0.75rem;
+    bottom: calc(74px + env(safe-area-inset-bottom));
+    left: 0.75rem;
+  }
+  .toast {
+    text-align: center;
+  }
 }
 </style>

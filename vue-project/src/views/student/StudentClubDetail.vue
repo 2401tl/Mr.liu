@@ -687,4 +687,132 @@ async function signup(a) {
     grid-template-columns: 1fr;
   }
 }
+
+@media (max-width: 600px) {
+  .backbar {
+    padding: 0.85rem 1rem 0;
+  }
+  .backbar a {
+    min-height: 40px;
+    align-items: center;
+  }
+  .split {
+    gap: 1rem;
+    margin: 0.65rem auto 2rem;
+    padding: 0 1rem;
+  }
+  .panel {
+    padding: 1.35rem 1.2rem;
+    border-radius: 19px;
+  }
+  .panel .emblem {
+    width: 66px;
+    height: 66px;
+    border-radius: 18px;
+    font-size: 1.8rem;
+  }
+  .panel h1 {
+    font-size: 1.35rem;
+    margin-top: 0.8rem;
+  }
+  .panel .vstats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.45rem;
+    margin: 1.15rem 0;
+  }
+  .panel .vstats .v {
+    min-width: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.1rem;
+    padding: 0.65rem 0.5rem;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.12);
+  }
+  .panel .vstats .v b {
+    font-size: 1.05rem;
+  }
+  .panel .vstats .v span {
+    font-size: 0.72rem;
+    white-space: nowrap;
+  }
+  .panel .contact {
+    gap: 0.7rem;
+    line-height: 1.55;
+  }
+  .panel .join {
+    min-height: 48px;
+    margin-top: 1.3rem;
+  }
+  .feed {
+    gap: 1rem;
+  }
+  .paper {
+    padding: 1.2rem 1.05rem;
+    border-radius: 17px;
+  }
+  .paper .eyebrow {
+    font-size: 0.72rem;
+    letter-spacing: 1px;
+  }
+  .paper .lead {
+    font-size: 1.02rem;
+    line-height: 1.75;
+  }
+  .paper p.body {
+    font-size: 0.92rem;
+    line-height: 1.8;
+  }
+  .req li {
+    font-size: 0.9rem;
+  }
+  .memrow {
+    gap: 0.6rem;
+  }
+  .memrow .m {
+    max-width: 100%;
+  }
+  .acts .a {
+    display: grid;
+    grid-template-columns: 58px minmax(0, 1fr);
+    gap: 0.7rem;
+    padding: 0.95rem 0;
+  }
+  .acts .a .tag-date {
+    min-width: 0;
+    padding-top: 0.1rem;
+  }
+  .acts .a h4 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 1rem;
+  }
+  .st {
+    margin-left: 0;
+  }
+  .acts .a p {
+    font-size: 0.84rem;
+    line-height: 1.6;
+  }
+  .sg {
+    width: 100%;
+    min-height: 42px;
+    margin-top: 0.7rem;
+  }
+  .notice {
+    margin: 1rem;
+  }
+  .toast-wrap {
+    top: auto;
+    right: 0.75rem;
+    bottom: calc(74px + env(safe-area-inset-bottom));
+    left: 0.75rem;
+  }
+  .toast {
+    text-align: center;
+  }
+}
 </style>

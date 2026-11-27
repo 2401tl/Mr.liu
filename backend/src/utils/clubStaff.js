@@ -1,9 +1,8 @@
 // 社长 / 指导老师：按姓名查找或创建用户，并登记为社团成员
 // 供数据迁移脚本与「新建社团」接口共用
 const bcrypt = require('bcryptjs');
+const crypto = require('crypto');
 const { query } = require('../db');
-
-const DEFAULT_PW = '123456';
 
 function genPhone() {
   const prefixes = ['130', '131', '132', '133', '135', '136', '137', '138', '139',
@@ -66,7 +65,8 @@ async function ensureUserByName(name, { kind = 'leader', dept = null } = {}) {
   if (!trimmed || trimmed.length < 2) return null; // 跳过明显脏数据（如 "1"）
   const found = await query('SELECT id FROM s_user WHERE real_name = ? LIMIT 1', [trimmed]);
   if (found.length) return found[0].id;
-  const password = await bcrypt.hash(DEFAULT_PW, 10);
+  // 自动创建的社长/教师账号只用于成员关系，不提供可预测的公开登录密码。
+  const password = await bcrypt.hash(crypto.randomBytes(24).toString('base64url'), 10);
   const studentId = kind === 'teacher' ? await nextStaffId() : await nextStudentId();
   return uniqueInsert({
     realName: trimmed,

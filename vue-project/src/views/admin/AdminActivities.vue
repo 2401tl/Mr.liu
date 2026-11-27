@@ -18,6 +18,7 @@ const kw = ref("");
 const acts = ref<any[]>([]);
 const loading = ref(false);
 const errorMsg = ref("");
+let loadId = 0;
 const toasts = ref<{ id: number; msg: string }[]>([]);
 let tid = 0;
 function t(msg: string) {
@@ -129,15 +130,18 @@ async function reviewSignupAction(signupId: number, action: 'approve' | 'reject'
 }
 
 async function load() {
+  const currentLoad = ++loadId;
   loading.value = true;
   errorMsg.value = "";
   try {
     const res: any = await listActivitiesAdmin(kw.value ? { kw: kw.value } : {});
+    if (currentLoad !== loadId) return;
     acts.value = res.data || [];
   } catch (e: any) {
+    if (currentLoad !== loadId) return;
     errorMsg.value = e?.message || "加载失败";
   } finally {
-    loading.value = false;
+    if (currentLoad === loadId) loading.value = false;
   }
 }
 
@@ -187,42 +191,44 @@ onMounted(load);
         <i class="fas fa-triangle-exclamation"></i> {{ errorMsg }}
       </div>
       <div v-else-if="loading && !acts.length" class="notice">加载中…</div>
-      <table v-else>
-        <thead>
-          <tr>
-            <th>活动名称</th>
-            <th>所属社团</th>
-            <th>举办时间</th>
-            <th>报名人数</th>
-            <th>待审批</th>
-            <th>状态</th>
-            <th>操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="a in acts" :key="a.id">
-            <td>{{ a.name }}</td>
-            <td>{{ a.club }}</td>
-            <td>{{ a.date }}</td>
-            <td>{{ a.signed }} / {{ a.limit }}</td>
-            <td>
-              <span v-if="a.pending > 0" class="badge">{{ a.pending }}</span>
-              <span v-else class="muted">—</span>
-            </td>
-            <td>
-              <span class="tag" :class="a.statusKey">{{ a.status }}</span>
-            </td>
-            <td>
-              <button class="btn ghost" @click="openDetail(a.id)">
-                详情</button
-              ><button class="btn danger" @click="del(a)">删除</button>
-            </td>
-          </tr>
-          <tr v-if="!acts.length">
-            <td colspan="7" class="empty">暂无活动</td>
-          </tr>
-        </tbody>
-      </table>
+      <div v-else class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>活动名称</th>
+              <th>所属社团</th>
+              <th>举办时间</th>
+              <th>报名人数</th>
+              <th>待审批</th>
+              <th>状态</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="a in acts" :key="a.id">
+              <td data-label="活动名称">{{ a.name }}</td>
+              <td data-label="所属社团">{{ a.club }}</td>
+              <td data-label="举办时间">{{ a.date }}</td>
+              <td data-label="报名人数">{{ a.signed }} / {{ a.limit }}</td>
+              <td data-label="待审批">
+                <span v-if="a.pending > 0" class="badge">{{ a.pending }}</span>
+                <span v-else class="muted">—</span>
+              </td>
+              <td data-label="状态">
+                <span class="tag" :class="a.statusKey">{{ a.status }}</span>
+              </td>
+              <td data-label="操作">
+                <button class="btn ghost" @click="openDetail(a.id)">
+                  详情</button
+                ><button class="btn danger" @click="del(a)">删除</button>
+              </td>
+            </tr>
+            <tr v-if="!acts.length">
+              <td colspan="7" class="empty">暂无活动</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
     <div class="toast-wrap">
       <div class="toast" v-for="x in toasts" :key="x.id">{{ x.msg }}</div>
@@ -252,25 +258,27 @@ onMounted(load);
               <div class="detail-item full" v-if="detailData.createdAt"><label>创建时间</label><span>{{ detailData.createdAt }}</span></div>
             </div>
             <h4 class="section-title">报名学生（{{ detailData.signups.length }}人）</h4>
-            <table class="sub-table">
-              <thead><tr><th>#</th><th>姓名</th><th>学号</th><th>手机号</th><th>报名时间</th><th>状态</th><th>操作</th></tr></thead>
-              <tbody>
-                <tr v-for="(s, idx) in detailData.signups" :key="idx">
-                  <td>{{ idx + 1 }}</td>
-                  <td>{{ s.name }}</td>
-                  <td>{{ s.studentId }}</td>
-                  <td>{{ s.phone }}</td>
-                  <td>{{ s.time }}</td>
-                  <td><span class="tag" :class="s.status==='已通过'?'ongoing':s.status==='已驳回'?'ended':'upcoming'">{{ s.status }}</span></td>
-                  <td v-if="s.status==='待审批'">
-                    <button class="btn approve" @click="reviewSignupAction(s.signupId,'approve')">通过</button>
-                    <button class="btn reject" @click="reviewSignupAction(s.signupId,'reject')">驳回</button>
-                  </td>
-                  <td v-else>—</td>
-                </tr>
-                <tr v-if="!detailData.signups.length"><td colspan="7" class="empty">暂无报名记录</td></tr>
-              </tbody>
-            </table>
+            <div class="modal-table-wrap">
+              <table class="sub-table">
+                <thead><tr><th>#</th><th>姓名</th><th>学号</th><th>手机号</th><th>报名时间</th><th>状态</th><th>操作</th></tr></thead>
+                <tbody>
+                  <tr v-for="(s, idx) in detailData.signups" :key="idx">
+                    <td>{{ Number(idx) + 1 }}</td>
+                    <td>{{ s.name }}</td>
+                    <td>{{ s.studentId }}</td>
+                    <td>{{ s.phone }}</td>
+                    <td>{{ s.time }}</td>
+                    <td><span class="tag" :class="s.status==='已通过'?'ongoing':s.status==='已驳回'?'ended':'upcoming'">{{ s.status }}</span></td>
+                    <td v-if="s.status==='待审批'">
+                      <button class="btn approve" @click="reviewSignupAction(s.signupId,'approve')">通过</button>
+                      <button class="btn reject" @click="reviewSignupAction(s.signupId,'reject')">驳回</button>
+                    </td>
+                    <td v-else>—</td>
+                  </tr>
+                  <tr v-if="!detailData.signups.length"><td colspan="7" class="empty">暂无报名记录</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>
@@ -425,6 +433,11 @@ onMounted(load);
 .search input:focus {
   border-color: #818cf8;
   background: #fff;
+}
+.table-wrap,
+.modal-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 table {
   width: 100%;
@@ -723,7 +736,181 @@ tbody tr:hover {
 }
 @media (max-width: 720px) {
   .main {
+    padding: 1rem 1rem calc(1.5rem + env(safe-area-inset-bottom));
+  }
+  .topbar {
+    align-items: flex-start;
+    gap: 0.6rem;
+    padding: 0.9rem 1rem;
+    border-radius: 14px;
+    margin-bottom: 0.9rem;
+  }
+  .topbar-left {
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+  .topbar h1 {
+    font-size: 1.15rem;
+  }
+  .user-chip {
+    font-size: 0;
+  }
+  .user-chip .avatar {
+    width: 34px;
+    height: 34px;
+    font-size: 0.85rem;
+  }
+  .btn.primary {
+    min-height: 40px;
+    padding: 0.45rem 0.8rem;
+  }
+  .panel {
+    padding: 0.9rem;
+    border-radius: 14px;
+  }
+  .toolbar {
+    margin-bottom: 0.8rem;
+  }
+  .search {
+    min-width: 0;
+  }
+  .search input {
+    min-height: 44px;
+  }
+  .data-table {
+    min-width: 0;
+  }
+  .data-table thead {
+    display: none;
+  }
+  .data-table,
+  .data-table tbody,
+  .data-table tr,
+  .data-table td {
+    display: block;
+    width: 100%;
+  }
+  .data-table tbody tr {
+    margin-bottom: 0.75rem;
+    padding: 0.75rem;
+    border: 1px solid #eef1f7;
+    border-radius: 12px;
+  }
+  .data-table tbody tr:last-child {
+    margin-bottom: 0;
+  }
+  .data-table tbody tr:hover {
+    background: #fff;
+  }
+  .data-table tbody td {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 1rem;
+    padding: 0.55rem 0.1rem;
+    border-bottom: 1px dashed #eef1f7;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+  .data-table tbody td:last-child {
+    border-bottom: none;
+    padding-top: 0.7rem;
+  }
+  .data-table tbody td::before {
+    content: attr(data-label);
+    margin-right: auto;
+    flex: 0 0 auto;
+    color: #94a3b8;
+    font-size: 0.76rem;
+    text-align: left;
+  }
+  .data-table .btn {
+    min-height: 38px;
+    margin-right: 0.4rem;
+    padding: 0.4rem 0.9rem;
+  }
+  .data-table .btn:last-child {
+    margin-right: 0;
+  }
+  .data-table .empty {
+    display: block !important;
+    padding: 2rem 0;
+    border: none;
+    text-align: center;
+  }
+  .data-table .empty::before {
+    display: none;
+  }
+  .modal-mask {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .modal {
+    max-width: none;
+    max-height: 92dvh;
+    border-radius: 20px 20px 0 0;
+  }
+  .modal-header {
+    padding: 0.95rem 1rem;
+    border-radius: 20px 20px 0 0;
+  }
+  .modal-close {
+    width: 40px;
+    height: 40px;
+  }
+  .modal-body {
     padding: 1rem;
+  }
+  .detail-grid {
+    grid-template-columns: 1fr;
+    gap: 0.8rem;
+  }
+  .detail-item.full {
+    grid-column: auto;
+  }
+  .modal-table-wrap {
+    margin: 0 -1rem;
+    padding: 0 1rem;
+  }
+  .sub-table {
+    min-width: 640px;
+  }
+  .sub-table .btn {
+    min-height: 36px;
+  }
+  .modal-foot {
+    gap: 0.5rem;
+    padding: 0.8rem 1rem calc(0.8rem + env(safe-area-inset-bottom));
+  }
+  .modal-foot .btn {
+    min-height: 44px;
+    flex: 1;
+    margin-right: 0;
+  }
+  .frow {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .fcell {
+    margin-bottom: 0.8rem;
+  }
+  .fcell[aria-hidden="true"] {
+    display: none;
+  }
+  .fcell input,
+  .fcell select,
+  .fcell textarea {
+    min-height: 46px;
+  }
+  .toast-wrap {
+    top: auto;
+    right: 0.75rem;
+    bottom: calc(74px + env(safe-area-inset-bottom));
+    left: 0.75rem;
+  }
+  .toast {
+    text-align: center;
   }
 }
 </style>

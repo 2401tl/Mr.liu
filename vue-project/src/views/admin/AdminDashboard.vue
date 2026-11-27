@@ -1,8 +1,33 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onBeforeUnmount, watch } from "vue";
-import Chart from "chart.js/auto";
+import { ref, computed, onMounted, onBeforeUnmount } from "vue";
+import {
+  ArcElement,
+  CategoryScale,
+  Chart,
+  DoughnutController,
+  Filler,
+  Legend,
+  LineController,
+  LineElement,
+  LinearScale,
+  PointElement,
+  Tooltip,
+} from "chart.js";
 import { useUserStore } from "../../stores/user";
 import { getDashboard } from "../../api/admin";
+
+Chart.register(
+  ArcElement,
+  CategoryScale,
+  DoughnutController,
+  Filler,
+  Legend,
+  LineController,
+  LineElement,
+  LinearScale,
+  PointElement,
+  Tooltip
+);
 
 const store = useUserStore();
 const displayName = computed(() => store.displayName || "管理员");
@@ -15,6 +40,7 @@ let tid = 0;
 
 const loading = ref(true);
 const errorMsg = ref("");
+let loadId = 0;
 
 const stats = ref({ users: 0, clubs: 0, activities: 0, pending: 0 });
 const activities = ref<any[]>([]);
@@ -43,10 +69,12 @@ function t(msg: string) {
 }
 
 async function load(r = range.value) {
+  const currentLoad = ++loadId;
   loading.value = true;
   errorMsg.value = "";
   try {
     const res: any = await getDashboard(r);
+    if (currentLoad !== loadId) return;
     const d = res.data || {};
     stats.value = d.stats || { users: 0, clubs: 0, activities: 0, pending: 0 };
     activities.value = d.activities || [];
@@ -55,9 +83,10 @@ async function load(r = range.value) {
     renderLine();
     renderDonut();
   } catch (e: any) {
+    if (currentLoad !== loadId) return;
     errorMsg.value = e?.message || "加载失败";
   } finally {
-    loading.value = false;
+    if (currentLoad === loadId) loading.value = false;
   }
 }
 
@@ -140,13 +169,6 @@ onBeforeUnmount(() => {
   lineChart?.destroy();
   donutChart?.destroy();
 });
-watch(
-  () => [trend.value.labels.length, category.value.labels.length],
-  () => {
-    renderLine();
-    renderDonut();
-  }
-);
 </script>
 
 <template>
@@ -217,31 +239,33 @@ watch(
     <div class="panel">
       <h3><i class="fas fa-list-check"></i> 近期活动</h3>
       <div v-if="loading" class="notice">加载中…</div>
-      <table v-else>
-        <thead>
-          <tr>
-            <th>活动名称</th>
-            <th>所属社团</th>
-            <th>举办日期</th>
-            <th>报名人数</th>
-            <th>状态</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="a in activities" :key="a.id">
-            <td>{{ a.name }}</td>
-            <td>{{ a.club }}</td>
-            <td>{{ a.date }}</td>
-            <td>{{ a.signed }} / {{ a.limit }}</td>
-            <td>
-              <span class="tag" :class="a.statusKey">{{ a.status }}</span>
-            </td>
-          </tr>
-          <tr v-if="!activities.length">
-            <td colspan="5" class="empty">暂无活动</td>
-          </tr>
-        </tbody>
-      </table>
+      <div v-else class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>活动名称</th>
+              <th>所属社团</th>
+              <th>举办日期</th>
+              <th>报名人数</th>
+              <th>状态</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="a in activities" :key="a.id">
+              <td data-label="活动名称">{{ a.name }}</td>
+              <td data-label="所属社团">{{ a.club }}</td>
+              <td data-label="举办日期">{{ a.date }}</td>
+              <td data-label="报名人数">{{ a.signed }} / {{ a.limit }}</td>
+              <td data-label="状态">
+                <span class="tag" :class="a.statusKey">{{ a.status }}</span>
+              </td>
+            </tr>
+            <tr v-if="!activities.length">
+              <td colspan="5" class="empty">暂无活动</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
 
     <div class="toast-wrap">
@@ -426,6 +450,10 @@ watch(
   position: relative;
   height: 300px;
 }
+.table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
 table {
   width: 100%;
   border-collapse: collapse;
@@ -516,7 +544,126 @@ tbody tr:hover {
     grid-template-columns: 1fr;
   }
   .main {
+    padding: 1rem 1rem calc(1.5rem + env(safe-area-inset-bottom));
+  }
+  .topbar {
+    align-items: flex-start;
+    gap: 0.6rem;
+    padding: 0.9rem 1rem;
+    border-radius: 14px;
+    margin-bottom: 0.9rem;
+  }
+  .topbar h1 {
+    font-size: 1.15rem;
+  }
+  .user-chip {
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0;
+  }
+  .user-chip .avatar {
+    width: 34px;
+    height: 34px;
+    font-size: 0.85rem;
+  }
+  .filter-card {
+    padding: 0.8rem;
+    gap: 0.5rem;
+    margin-bottom: 0.9rem;
+  }
+  .flabel {
+    width: 100%;
+    margin: 0;
+  }
+  .pill {
+    min-height: 38px;
+    padding: 0.45rem 0.9rem;
+    flex: 1 0 auto;
+  }
+  .stats {
+    gap: 0.75rem;
+    margin-bottom: 0.9rem;
+  }
+  .stat-card {
+    min-height: 118px;
+    padding: 1.05rem 1rem;
+  }
+  .stat-card .value {
+    font-size: 1.75rem;
+  }
+  .stat-card .ico {
+    right: 0.9rem;
+    top: 0.9rem;
+    width: 40px;
+    height: 40px;
+  }
+  .charts {
+    gap: 0.9rem;
+    margin-bottom: 0.9rem;
+  }
+  .panel {
     padding: 1rem;
+    border-radius: 14px;
+  }
+  .panel h3 {
+    font-size: 0.98rem;
+  }
+  .chart-box {
+    height: 240px;
+  }
+  .data-table {
+    min-width: 0;
+  }
+  .data-table thead {
+    display: none;
+  }
+  .data-table,
+  .data-table tbody,
+  .data-table tr,
+  .data-table td {
+    display: block;
+    width: 100%;
+  }
+  .data-table tbody tr {
+    margin-bottom: 0.75rem;
+    padding: 0.75rem;
+    border: 1px solid #eef1f7;
+    border-radius: 12px;
+  }
+  .data-table tbody tr:last-child {
+    margin-bottom: 0;
+  }
+  .data-table tbody tr:hover {
+    background: #fff;
+  }
+  .data-table tbody td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.5rem 0.1rem;
+    border-bottom: 1px dashed #eef1f7;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+  .data-table tbody td:last-child {
+    border-bottom: none;
+  }
+  .data-table tbody td::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    color: #94a3b8;
+    font-size: 0.76rem;
+    text-align: left;
+  }
+  .data-table .empty {
+    display: block !important;
+    border: none;
+    padding: 2rem 0;
+    text-align: center;
+  }
+  .data-table .empty::before {
+    display: none;
   }
 }
 </style>

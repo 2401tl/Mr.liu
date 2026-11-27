@@ -21,7 +21,8 @@ CREATE TABLE s_user (
     college     VARCHAR(100) DEFAULT NULL COMMENT '学院',
     role        ENUM('student','admin') DEFAULT 'student',
     status      TINYINT DEFAULT 1 COMMENT '1正常 0禁用',
-    created_at  DATETIME DEFAULT CURRENT_TIMESTAMP
+    created_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_user_role_status (role, status)
 ) ENGINE=InnoDB;
 
 -- ------------------------------------------------------------
@@ -43,7 +44,9 @@ CREATE TABLE s_club (
     recruit     TINYINT DEFAULT 1 COMMENT '1开放招新 0已满',
     found_date  VARCHAR(10)  DEFAULT NULL COMMENT '成立日期 YYYY-MM',
     cover       VARCHAR(255) DEFAULT NULL COMMENT '封面图URL',
-    created_at  DATETIME DEFAULT CURRENT_TIMESTAMP
+    created_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_club_category (category),
+    KEY idx_club_recruit (recruit)
 ) ENGINE=InnoDB;
 
 -- ------------------------------------------------------------
@@ -75,6 +78,8 @@ CREATE TABLE s_club_member (
     user_id   INT NOT NULL,
     role      VARCHAR(20) DEFAULT '成员' COMMENT '社长/副社长/组长/成员',
     join_date DATE DEFAULT NULL,
+    KEY idx_member_user (user_id),
+    KEY idx_member_join_date (join_date),
     FOREIGN KEY (club_id) REFERENCES s_club(id) ON DELETE CASCADE,
     FOREIGN KEY (user_id) REFERENCES s_user(id) ON DELETE CASCADE,
     UNIQUE KEY uk_club_user (club_id, user_id)
@@ -92,6 +97,9 @@ CREATE TABLE s_club_application (
     apply_time  DATETIME DEFAULT CURRENT_TIMESTAMP,
     review_time DATETIME DEFAULT NULL,
     UNIQUE KEY uk_club_user (club_id, user_id),
+    KEY idx_app_user_status (user_id, status),
+    KEY idx_app_club_status (club_id, status),
+    KEY idx_app_apply_time (apply_time),
     FOREIGN KEY (club_id) REFERENCES s_club(id) ON DELETE CASCADE,
     FOREIGN KEY (user_id) REFERENCES s_user(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
@@ -110,6 +118,8 @@ CREATE TABLE s_activity (
     status      ENUM('报名中','进行中','未开始','已结束') DEFAULT '报名中',
     limit_count INT DEFAULT 50,
     created_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_activity_club_status (club_id, status),
+    KEY idx_activity_created_at (created_at),
     FOREIGN KEY (club_id) REFERENCES s_club(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
@@ -121,6 +131,9 @@ CREATE TABLE s_activity_signup (
     activity_id INT NOT NULL,
     user_id     INT NOT NULL,
     signup_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+    status      ENUM('待审批','已通过','已驳回') NOT NULL DEFAULT '待审批',
+    KEY idx_signup_user_time (user_id, signup_time),
+    KEY idx_signup_activity_status (activity_id, status),
     FOREIGN KEY (activity_id) REFERENCES s_activity(id) ON DELETE CASCADE,
     FOREIGN KEY (user_id) REFERENCES s_user(id) ON DELETE CASCADE,
     UNIQUE KEY uk_act_user (activity_id, user_id)

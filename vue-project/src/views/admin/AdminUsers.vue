@@ -16,6 +16,7 @@ let tid = 0;
 const users = ref<any[]>([]);
 const loading = ref(true);
 const errorMsg = ref("");
+let loadId = 0;
 
 function t(msg: string) {
   const id = ++tid;
@@ -27,6 +28,7 @@ function t(msg: string) {
 }
 
 async function load() {
+  const currentLoad = ++loadId;
   loading.value = true;
   errorMsg.value = "";
   try {
@@ -35,11 +37,13 @@ async function load() {
     if (role.value) params.role = role.value === "管理员" ? "admin" : "student";
     if (status.value) params.status = status.value;
     const res: any = await listUsers(params);
+    if (currentLoad !== loadId) return;
     users.value = res.data || [];
   } catch (e: any) {
+    if (currentLoad !== loadId) return;
     errorMsg.value = e?.message || "加载失败";
   } finally {
-    loading.value = false;
+    if (currentLoad === loadId) loading.value = false;
   }
 }
 
@@ -92,50 +96,52 @@ onMounted(load);
         <i class="fas fa-triangle-exclamation"></i> {{ errorMsg }}
       </div>
       <div v-else-if="loading && !users.length" class="notice">加载中…</div>
-      <table v-else>
-        <thead>
-          <tr>
-            <th>用户</th>
-            <th>学号/工号</th>
-            <th>角色</th>
-            <th>手机号</th>
-            <th>注册时间</th>
-            <th>状态</th>
-            <th>操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="u in users" :key="u.id">
-            <td>
-              <div class="u">
-                <div class="av">{{ u.name ? u.name[0] : u.username[0] }}</div>
-                {{ u.name || u.username }}
-              </div>
-            </td>
-            <td>{{ u.no }}</td>
-            <td>{{ u.role }}</td>
-            <td>{{ u.phone }}</td>
-            <td>{{ u.date }}</td>
-            <td>
-              <span class="tag" :class="u.enabled ? 'on' : 'off'">{{
-                u.enabled ? "正常" : "已禁用"
-              }}</span>
-            </td>
-            <td>
-              <button
-                class="btn"
-                :class="u.enabled ? 'warn' : 'ok'"
-                @click="toggle(u)"
-              >
-                {{ u.enabled ? "禁用" : "启用" }}
-              </button>
-            </td>
-          </tr>
-          <tr v-if="!users.length">
-            <td colspan="7" class="empty">没有匹配的用户</td>
-          </tr>
-        </tbody>
-      </table>
+      <div v-else class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>用户</th>
+              <th>学号/工号</th>
+              <th>角色</th>
+              <th>手机号</th>
+              <th>注册时间</th>
+              <th>状态</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="u in users" :key="u.id">
+              <td data-label="用户">
+                <div class="u">
+                  <div class="av">{{ u.name ? u.name[0] : u.username[0] }}</div>
+                  {{ u.name || u.username }}
+                </div>
+              </td>
+              <td data-label="学号/工号">{{ u.no }}</td>
+              <td data-label="角色">{{ u.role }}</td>
+              <td data-label="手机号">{{ u.phone }}</td>
+              <td data-label="注册时间">{{ u.date }}</td>
+              <td data-label="状态">
+                <span class="tag" :class="u.enabled ? 'on' : 'off'">{{
+                  u.enabled ? "正常" : "已禁用"
+                }}</span>
+              </td>
+              <td data-label="操作">
+                <button
+                  class="btn"
+                  :class="u.enabled ? 'warn' : 'ok'"
+                  @click="toggle(u)"
+                >
+                  {{ u.enabled ? "禁用" : "启用" }}
+                </button>
+              </td>
+            </tr>
+            <tr v-if="!users.length">
+              <td colspan="7" class="empty">没有匹配的用户</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
       <div class="pager">
         <span>共 {{ users.length }} 条</span>
       </div>
@@ -224,6 +230,10 @@ select {
   font-size: 0.88rem;
   color: #475569;
   cursor: pointer;
+}
+.table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 table {
   width: 100%;
@@ -347,5 +357,123 @@ tbody tr:hover {
   border-radius: 10px;
   font-size: 0.88rem;
   box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+}
+@media (max-width: 720px) {
+  .main {
+    padding: 1rem 1rem calc(1.5rem + env(safe-area-inset-bottom));
+  }
+  .topbar {
+    align-items: flex-start;
+    gap: 0.6rem;
+    padding: 0.9rem 1rem;
+    border-radius: 14px;
+    margin-bottom: 0.9rem;
+  }
+  .topbar h1 {
+    font-size: 1.15rem;
+  }
+  .user-chip {
+    font-size: 0;
+  }
+  .user-chip .avatar {
+    width: 34px;
+    height: 34px;
+    font-size: 0.85rem;
+  }
+  .panel {
+    padding: 0.9rem;
+    border-radius: 14px;
+  }
+  .toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.55rem;
+    margin-bottom: 0.9rem;
+  }
+  .search {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  .search input {
+    min-height: 28px;
+  }
+  select {
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+  }
+  .data-table {
+    min-width: 0;
+  }
+  .data-table thead {
+    display: none;
+  }
+  .data-table,
+  .data-table tbody,
+  .data-table tr,
+  .data-table td {
+    display: block;
+    width: 100%;
+  }
+  .data-table tbody tr {
+    margin-bottom: 0.75rem;
+    padding: 0.75rem;
+    border: 1px solid #eef1f7;
+    border-radius: 12px;
+  }
+  .data-table tbody tr:last-child {
+    margin-bottom: 0;
+  }
+  .data-table tbody tr:hover {
+    background: #fff;
+  }
+  .data-table tbody td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.55rem 0.1rem;
+    border-bottom: 1px dashed #eef1f7;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+  .data-table tbody td:last-child {
+    border-bottom: none;
+  }
+  .data-table tbody td::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    color: #94a3b8;
+    font-size: 0.76rem;
+    text-align: left;
+  }
+  .data-table .u {
+    justify-content: flex-end;
+  }
+  .data-table .btn {
+    min-height: 38px;
+    padding: 0.4rem 1rem;
+  }
+  .data-table .empty {
+    display: block !important;
+    padding: 2rem 0;
+    border: none;
+    text-align: center;
+  }
+  .data-table .empty::before {
+    display: none;
+  }
+  .pager {
+    padding-top: 0.75rem;
+  }
+  .toast-wrap {
+    top: auto;
+    right: 0.75rem;
+    bottom: calc(74px + env(safe-area-inset-bottom));
+    left: 0.75rem;
+  }
+  .toast {
+    text-align: center;
+  }
 }
 </style>

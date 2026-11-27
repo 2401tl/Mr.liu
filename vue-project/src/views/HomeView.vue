@@ -712,24 +712,103 @@ async function handleRegister() {
 
 /* 响应式 */
 @media (max-width: 680px) {
+  .login-page {
+    min-height: 100svh;
+    align-items: flex-start;
+    padding:
+      max(0.75rem, env(safe-area-inset-top))
+      0.75rem
+      max(1rem, env(safe-area-inset-bottom));
+  }
+
   .login-card {
     min-height: 0;
+    border-radius: 20px;
+    display: block;
   }
 
   .brand {
-    padding: 1.8rem;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 0.8rem;
+    align-items: center;
+    padding: 1.15rem 1.25rem;
+    text-align: left;
+  }
+
+  .brand .brand-icon {
+    grid-row: 1 / span 2;
+    margin: 0;
+    font-size: 2rem;
   }
 
   .brand h2 {
-    font-size: 1.5rem;
+    font-size: 1.2rem;
+    line-height: 1.3;
+    margin: 0;
+  }
+
+  .brand p,
+  .brand ul {
+    display: none;
   }
 
   .form-area {
-    padding: 1.8rem;
+    padding: 1.15rem 1.15rem 1.4rem;
+  }
+
+  .tabs {
+    margin-bottom: 1.35rem;
+  }
+
+  .tabs button {
+    min-height: 44px;
+  }
+
+  .field {
+    margin-bottom: 1rem;
+  }
+
+  .input-box input,
+  .input-box select {
+    min-height: 48px;
+  }
+
+  .toggle-eye {
+    top: 50%;
+    padding: 0.5rem;
+    transform: translateY(-50%);
+  }
+
+  .btn-primary {
+    min-height: 48px;
+  }
+
+  .toast-wrap {
+    top: max(0.75rem, env(safe-area-inset-top));
+    right: 0.75rem;
+    left: 0.75rem;
+  }
+
+  .toast-item {
+    padding: 0.8rem 1rem;
+    border-radius: 12px;
+  }
+
+  @keyframes slideIn {
+    from {
+      opacity: 0;
+      transform: translateY(-12px);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 600px) {
   /* 手机窄屏：双列退回单列，避免标签挤压 */
   .field-row {
     grid-template-columns: 1fr;
@@ -742,6 +821,26 @@ async function handleRegister() {
 
   .field-row > .field:last-child {
     margin-bottom: 0;
+  }
+}
+
+@media (max-width: 380px) {
+  .login-page {
+    padding-right: 0.5rem;
+    padding-left: 0.5rem;
+  }
+
+  .brand {
+    padding: 1rem;
+  }
+
+  .form-area {
+    padding: 1rem;
+  }
+
+  .options {
+    gap: 0.5rem;
+    font-size: 0.8rem;
   }
 }
 </style>

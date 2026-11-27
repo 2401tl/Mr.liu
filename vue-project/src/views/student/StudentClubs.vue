@@ -292,8 +292,69 @@ a.card:hover {
   }
 }
 @media (max-width: 620px) {
+  .wrap {
+    padding: 1.35rem 1rem calc(2rem + env(safe-area-inset-bottom));
+  }
+  .intro {
+    margin-bottom: 1.25rem;
+    text-align: left;
+  }
+  .intro .eyebrow {
+    font-size: 0.7rem;
+    letter-spacing: 2px;
+  }
+  .intro h1 {
+    margin-top: 0.35rem;
+    font-size: 1.6rem;
+    line-height: 1.3;
+  }
+  .intro p {
+    font-size: 0.9rem;
+  }
+  .toolbar {
+    display: block;
+    padding: 0.7rem;
+    margin-bottom: 1.15rem;
+  }
+  .search {
+    min-width: 0;
+  }
+  .search input {
+    min-height: 46px;
+  }
+  .cats {
+    margin-top: 0.65rem;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 0.15rem;
+    scrollbar-width: none;
+  }
+  .cats::-webkit-scrollbar {
+    display: none;
+  }
+  .chip {
+    min-height: 40px;
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
   .grid {
     grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  a.card {
+    border-radius: 17px;
+  }
+  a.card:hover {
+    transform: none;
+  }
+  .card .cover {
+    height: 150px;
+  }
+  .card .body {
+    padding: 1rem 1.1rem 1.15rem;
+  }
+  .card h3 {
+    font-size: 1.08rem;
   }
 }
 </style>
