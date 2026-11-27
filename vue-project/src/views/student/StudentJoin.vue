@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
+import { useUserStore } from '../../stores/user'
 import { listClubs } from '../../api/club'
 import {
   myClubs,
@@ -10,6 +11,7 @@ import {
   leaveClub,
 } from '../../api/me'
 
+const store = useUserStore()
 const toasts = ref([])
 let tid = 0
 function t(msg) {
@@ -70,6 +72,7 @@ function badgeClass(s) {
 }
 
 async function quit(c) {
+  if (store.isGuest) return t('游客体验模式仅供浏览')
   if (!confirm(`确定要退出「${c.name}」吗？`)) return
   busy.value = true
   try {
@@ -84,6 +87,7 @@ async function quit(c) {
 }
 
 async function cancel(a) {
+  if (store.isGuest) return t('游客体验模式仅供浏览')
   busy.value = true
   try {
     await cancelApplication(a.id)
@@ -97,6 +101,7 @@ async function cancel(a) {
 }
 
 async function apply(r) {
+  if (store.isGuest) return t('游客体验模式仅供浏览，请登录后再申请入团')
   if (!r.recruit) return t('该社团暂未开放招新')
   busy.value = true
   try {
@@ -133,7 +138,7 @@ async function apply(r) {
               <h4>{{ c.name }}</h4>
               <div class="r">职务 <b>{{ c.myRole }}</b> · 加入于 {{ c.date || '—' }}</div>
             </div>
-            <button class="quit" :disabled="busy" @click="quit(c)">
+            <button class="quit" :disabled="busy || store.isGuest" @click="quit(c)">
               <i class="fas fa-right-from-bracket"></i> 退出社团
             </button>
           </div>
@@ -156,7 +161,7 @@ async function apply(r) {
             <div class="r">申请于 {{ a.date }}<span v-if="a.reason"> · {{ a.reason }}</span></div>
           </div>
           <span class="badge" :class="badgeClass(a.status)">{{ a.status }}</span>
-          <button v-if="a.status === '审核中'" class="cancel" :disabled="busy" @click="cancel(a)">撤销申请</button>
+          <button v-if="a.status === '审核中'" class="cancel" :disabled="busy || store.isGuest" @click="cancel(a)">撤销申请</button>
         </div>
         <div v-if="!loading && !apps.length" class="empty">暂无入团申请记录。</div>
       </div>
@@ -182,8 +187,8 @@ async function apply(r) {
               <span class="cat">{{ r.category }}</span>
               <h4>{{ r.name }}</h4>
               <div class="m"><i class="fas fa-user-group"></i> {{ r.memberCount }} 名成员</div>
-              <button class="apply" :disabled="!r.recruit || busy" @click="apply(r)">
-                {{ r.recruit ? '申请加入' : '暂未招新' }}
+              <button class="apply" :disabled="!r.recruit || busy || store.isGuest" @click="apply(r)">
+                {{ store.isGuest ? '游客只读' : r.recruit ? '申请加入' : '暂未招新' }}
               </button>
             </div>
           </div>

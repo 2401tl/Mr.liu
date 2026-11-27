@@ -22,6 +22,7 @@ export interface UserInfo {
   college?: string | null
   avatar?: string | null
   role: 'student' | 'admin'
+  guest?: boolean
   [k: string]: any
 }
 
@@ -36,6 +37,7 @@ export const useUserStore = defineStore('user', () => {
   const isLoggedIn = computed(() => !!token.value)
   const isAdmin = computed(() => user.value?.role === 'admin')
   const isStudent = computed(() => user.value?.role === 'student')
+  const isGuest = computed(() => !!user.value?.guest)
   const displayName = computed(
     () => user.value?.realName || user.value?.username || ''
   )
@@ -48,15 +50,24 @@ export const useUserStore = defineStore('user', () => {
     user.value = readUser<UserInfo>(r)
   }
 
-  async function login(username: string, password: string): Promise<UserInfo> {
-    const res = await post('/auth/login', { username, password })
+  function saveLoginSession(res: any): UserInfo {
     const u = res.data.user as UserInfo
-    // 只写对应角色的键，另一侧登录态保持不变
     writeSession(u.role, res.data.token, u)
     activeRole.value = u.role
     token.value = res.data.token
     user.value = u
     return u
+  }
+
+  async function login(username: string, password: string): Promise<UserInfo> {
+    const res = await post('/auth/login', { username, password })
+    // 只写对应角色的键，另一侧登录态保持不变
+    return saveLoginSession(res)
+  }
+
+  async function guestLogin(): Promise<UserInfo> {
+    const res = await post('/auth/guest-login')
+    return saveLoginSession(res)
   }
 
   async function register(payload: Record<string, any>) {
@@ -94,9 +105,11 @@ export const useUserStore = defineStore('user', () => {
     isLoggedIn,
     isAdmin,
     isStudent,
+    isGuest,
     displayName,
     hydrate,
     login,
+    guestLogin,
     register,
     fetchMe,
     patchUser,

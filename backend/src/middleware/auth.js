@@ -31,4 +31,18 @@ function requireAdmin(req, res, next) {
   next();
 }
 
-module.exports = { requireAuth, requireAdmin };
+/**
+ * 游客身份只读：允许 GET/HEAD/OPTIONS，拒绝资料修改、入团、报名等写操作。
+ * 必须挂在 requireAuth 之后
+ */
+function requireNonGuestWrite(req, res, next) {
+  const readOnlyMethod = ['GET', 'HEAD', 'OPTIONS'].includes(req.method);
+  if (req.user?.guest && !readOnlyMethod) {
+    return res
+      .status(403)
+      .json({ ok: false, msg: '游客体验模式仅供浏览，请登录后操作' });
+  }
+  next();
+}
+
+module.exports = { requireAuth, requireAdmin, requireNonGuestWrite };

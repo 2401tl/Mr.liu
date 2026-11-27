@@ -5,11 +5,11 @@ const multer = require('multer');
 const path = require('path');
 const crypto = require('crypto');
 const { query, pool } = require('../db');
-const { requireAuth } = require('../middleware/auth');
+const { requireAuth, requireNonGuestWrite } = require('../middleware/auth');
 const { clubShape, activityShape } = require('../utils/shape');
 
 const router = express.Router();
-router.use(requireAuth);
+router.use(requireAuth, requireNonGuestWrite);
 
 // ---------- 头像上传配置 ----------
 const storage = multer.diskStorage({

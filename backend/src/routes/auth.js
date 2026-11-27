@@ -2,10 +2,51 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
 const { query } = require('../db');
 const { requireAuth } = require('../middleware/auth');
 
 const router = express.Router();
+const GUEST_USERNAME = '__guest_demo__';
+
+async function findGuestUser() {
+  const rows = await query(
+    `SELECT id, username, real_name, role, status
+     FROM s_user WHERE username = ? LIMIT 1`,
+    [GUEST_USERNAME],
+  );
+  return rows[0] || null;
+}
+
+async function ensureGuestUser() {
+  const existing = await findGuestUser();
+  if (existing) return existing;
+
+  // 游客账号使用随机密码，只能通过游客入口获得短期 JWT。
+  const randomPassword = await bcrypt.hash(crypto.randomUUID(), 10);
+  try {
+    const result = await query(
+      `INSERT INTO s_user
+        (username, password, real_name, student_id, phone, college, role, status)
+       VALUES (?, ?, ?, NULL, NULL, ?, 'student', 1)`,
+      [GUEST_USERNAME, randomPassword, '游客体验', '游客体验模式'],
+    );
+    return {
+      id: result.insertId,
+      username: GUEST_USERNAME,
+      real_name: '游客体验',
+      role: 'student',
+      status: 1,
+    };
+  } catch (e) {
+    // 并发点击游客登录时可能同时创建，唯一键冲突后复用已有账号。
+    if (e.code === 'ER_DUP_ENTRY') {
+      const user = await findGuestUser();
+      if (user) return user;
+    }
+    throw e;
+  }
+}
 
 // POST /api/auth/register
 // body: { studentId, password, realName, college?, phone?, role?, username? }
@@ -169,6 +210,49 @@ router.post('/login', async (req, res) => {
   }
 });
 
+// POST /api/auth/guest-login
+// 一键游客体验：返回学生角色只读 JWT，无需账号密码。
+router.post('/guest-login', async (req, res) => {
+  try {
+    const user = await ensureGuestUser();
+    if (Number(user.status) === 0)
+      return res.status(403).json({ ok: false, msg: '游客体验暂不可用' });
+
+    const payload = {
+      id: user.id,
+      username: user.username,
+      realName: user.real_name,
+      role: 'student',
+      guest: true,
+    };
+    const token = jwt.sign(payload, process.env.JWT_SECRET, {
+      expiresIn: process.env.GUEST_JWT_EXPIRES_IN || '2h',
+    });
+
+    return res.json({
+      ok: true,
+      msg: '已进入游客体验',
+      data: {
+        token,
+        user: {
+          id: user.id,
+          username: user.username,
+          realName: user.real_name,
+          studentId: null,
+          phone: null,
+          college: '游客体验模式',
+          avatar: null,
+          role: 'student',
+          guest: true,
+        },
+      },
+    });
+  } catch (e) {
+    console.error('[guest-login]', e);
+    return res.status(500).json({ ok: false, msg: '游客登录失败，请稍后重试' });
+  }
+});
+
 // GET /api/auth/me  (需带 Bearer)
 router.get('/me', requireAuth, async (req, res) => {
   const rows = await query(
@@ -190,6 +274,7 @@ router.get('/me', requireAuth, async (req, res) => {
       avatar: u.avatar,
       role: u.role,
       createdAt: u.created_at,
+      guest: !!req.user.guest,
     },
   });
 });

@@ -98,6 +98,16 @@
               <span v-if="loading" class="spinner"></span>
               {{ loading ? "登录中..." : "登 录" }}
             </button>
+            <button
+              type="button"
+              class="btn-guest"
+              :disabled="loading || guestLoading"
+              @click="handleGuestLogin"
+            >
+              <i v-if="!guestLoading" class="fas fa-compass"></i>
+              {{ guestLoading ? "正在进入体验..." : "游客体验（无需账号）" }}
+            </button>
+            <p class="guest-hint">无需输入账号密码，可直接浏览学生端页面</p>
           </form>
 
           <div class="divider">或使用其他方式登录</div>
@@ -234,6 +244,7 @@ const store = useUserStore();
 const tab = ref("login");
 const showPwd = ref(false);
 const loading = ref(false);
+const guestLoading = ref(false);
 const toasts = ref([]);
 let toastId = 0;
 
@@ -291,6 +302,28 @@ async function handleLogin() {
     showToast(e.message || "登录失败", "error");
   } finally {
     loading.value = false;
+  }
+}
+
+// 游客体验：后端签发只读学生身份，直接进入学生端
+async function handleGuestLogin() {
+  if (guestLoading.value) return;
+  guestLoading.value = true;
+  try {
+    await store.guestLogin();
+    showToast("已进入游客体验，页面数据仅供浏览", "success");
+    const redirect = route.query.redirect;
+    setTimeout(() => {
+      if (typeof redirect === "string" && redirect.startsWith("/student")) {
+        router.push(redirect);
+      } else {
+        router.push("/student/clubs");
+      }
+    }, 400);
+  } catch (e) {
+    showToast(e.message || "游客体验进入失败", "error");
+  } finally {
+    guestLoading.value = false;
   }
 }
 
@@ -594,6 +627,42 @@ async function handleRegister() {
   cursor: not-allowed;
 }
 
+.btn-guest {
+  width: 100%;
+  margin-top: 0.75rem;
+  padding: 0.82rem;
+  border: 1px solid #c7d2fe;
+  border-radius: 0.8rem;
+  background: #eef2ff;
+  color: #4f46e5;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-guest i {
+  margin-right: 0.4rem;
+}
+
+.btn-guest:hover:not(:disabled) {
+  background: #e0e7ff;
+  border-color: #a5b4fc;
+  transform: translateY(-1px);
+}
+
+.btn-guest:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.guest-hint {
+  margin-top: 0.55rem;
+  color: #94a3b8;
+  font-size: 0.76rem;
+  text-align: center;
+}
+
 .spinner {
   width: 1.1rem;
   height: 1.1rem;
@@ -781,6 +850,10 @@ async function handleRegister() {
   }
 
   .btn-primary {
+    min-height: 48px;
+  }
+
+  .btn-guest {
     min-height: 48px;
   }
 

@@ -1,8 +1,10 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { useUserStore } from '../../stores/user'
 import { listActivities } from '../../api/activity'
 import { signupActivity, cancelSignup, myClubs } from '../../api/me'
 
+const store = useUserStore()
 const st = ref('全部')
 const states = ['全部', '报名中', '进行中', '未开始', '已结束']
 const toasts = ref([])
@@ -38,6 +40,7 @@ function tagKey(cls) {
 }
 
 async function signup(a) {
+  if (store.isGuest) return t('游客体验模式仅供浏览，请登录后再报名')
   if (a.signupStatus === '已通过') {
     try {
       await cancelSignup(a.id)
@@ -111,10 +114,10 @@ function t(msg) {
             <button
               class="signup"
               :class="{ done: a.signupStatus === '已通过', pending: a.signupStatus === '待审批', rejected: a.signupStatus === '已驳回' }"
-              :disabled="a.signupStatus === '待审批' || (!a.signed && a.status !== '报名中')"
+              :disabled="store.isGuest || a.signupStatus === '待审批' || (!a.signed && a.status !== '报名中')"
               @click="signup(a)"
             >
-              {{ a.signupStatus === '已通过' ? '已通过 · 取消' : a.signupStatus === '待审批' ? '待审批' : a.signupStatus === '已驳回' ? '已驳回 · 重新报名' : a.status === '报名中' ? '报名' : a.status }}
+              {{ store.isGuest ? '游客浏览' : a.signupStatus === '已通过' ? '已通过 · 取消' : a.signupStatus === '待审批' ? '待审批' : a.signupStatus === '已驳回' ? '已驳回 · 重新报名' : a.status === '报名中' ? '报名' : a.status }}
             </button>
           </div>
         </div>

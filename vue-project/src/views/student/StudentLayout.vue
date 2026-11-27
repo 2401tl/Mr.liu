@@ -44,7 +44,8 @@ function goProfile() {
 
 function onLogout() {
   menuOpen.value = false
-  if (!confirm('确定要退出登录吗？')) return
+  const message = store.isGuest ? '确定要退出游客体验吗？' : '确定要退出登录吗？'
+  if (!confirm(message)) return
   store.logout()
   router.push('/')
 }
@@ -62,6 +63,7 @@ function onLogout() {
           <RouterLink to="/student/profile" :class="{ active: isActive('student-profile') }">个人中心</RouterLink>
         </nav>
         <div class="me">
+          <span v-if="store.isGuest" class="guest-chip">游客</span>
           <div class="avatar-wrap" ref="avatarRef" @click.stop="toggleMenu">
             <div class="avatar">
               <img v-if="store.user?.avatar" :src="store.user.avatar" alt="头像" />
@@ -84,6 +86,14 @@ function onLogout() {
         </div>
       </div>
     </header>
+
+    <div v-if="store.isGuest" class="guest-banner">
+      <div>
+        <i class="fas fa-eye"></i>
+        <span>游客体验模式：页面数据仅供浏览，入团、报名和资料修改已关闭。</span>
+      </div>
+      <button type="button" @click="onLogout">退出体验</button>
+    </div>
 
     <RouterView />
 
@@ -167,6 +177,14 @@ function onLogout() {
   align-items: center;
   gap: 0.6rem;
 }
+.guest-chip {
+  padding: 0.22rem 0.55rem;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #b45309;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
 .avatar-wrap {
   cursor: pointer;
   border-radius: 50%;
@@ -244,6 +262,39 @@ function onLogout() {
 .mobile-nav {
   display: none;
 }
+.guest-banner {
+  max-width: 1120px;
+  margin: 1rem auto 0;
+  padding: 0.72rem 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border: 1px solid #fde68a;
+  border-radius: 12px;
+  background: #fffbeb;
+  color: #92400e;
+  font-size: 0.85rem;
+}
+.guest-banner > div {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.guest-banner button {
+  flex-shrink: 0;
+  min-height: 34px;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid #f59e0b;
+  border-radius: 8px;
+  background: #fff;
+  color: #b45309;
+  cursor: pointer;
+  font-weight: 600;
+}
+.guest-banner button:hover {
+  background: #fef3c7;
+}
 /* 过渡动画 */
 .fade-enter-active,
 .fade-leave-active {
@@ -276,6 +327,14 @@ function onLogout() {
   }
   .me-name {
     display: none;
+  }
+  .guest-banner {
+    margin: 0.75rem 0.75rem 0;
+    align-items: flex-start;
+    line-height: 1.55;
+  }
+  .guest-banner button {
+    min-height: 40px;
   }
   .mobile-nav {
     position: fixed;

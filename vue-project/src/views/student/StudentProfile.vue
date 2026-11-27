@@ -53,6 +53,10 @@ function triggerAvatarPicker() {
 }
 
 async function onAvatarFile(e) {
+  if (store.isGuest) {
+    e.target.value = ''
+    return t('游客体验模式暂不支持修改头像')
+  }
   const file = e.target.files?.[0];
   if (!file) return;
   if (!/^image\/(jpeg|png|gif|webp)$/.test(file.type)) {
@@ -120,6 +124,7 @@ onMounted(async () => {
 })
 
 async function quit(c) {
+  if (store.isGuest) return t('游客体验模式仅供浏览')
   if (!confirm(`确定要退出「${c.name}」吗？`)) return
   busy.value = true
   try {
@@ -134,6 +139,7 @@ async function quit(c) {
 }
 
 async function saveProfile() {
+  if (store.isGuest) return t('游客体验模式暂不支持修改资料')
   if (!profile.name) return t('真实姓名不能为空')
   if (profile.phone && !/^1[3-9]\d{9}$/.test(profile.phone)) return t('请输入正确的11位手机号')
   busy.value = true
@@ -154,6 +160,7 @@ async function saveProfile() {
 }
 
 async function changePwd() {
+  if (store.isGuest) return t('游客体验模式暂不支持修改密码')
   if (!pwd.old) return t('请输入原密码')
   if (pwd.new.length < 6) return t('新密码至少 6 位')
   if (pwd.new !== pwd.confirm) return t('两次密码不一致')
@@ -191,13 +198,17 @@ const avatarInitial = computed(() => (profile.name || profile.username || '?')[0
       </aside>
 
       <section class="content">
+        <div v-if="store.isGuest" class="mode-note">
+          <i class="fas fa-eye"></i>
+          当前为游客体验模式，可查看页面效果；资料和密码修改已关闭。
+        </div>
         <!-- 我的社团 -->
         <div v-show="tab === 'clubs'">
           <h2>我的社团</h2>
           <div class="club-row" v-for="c in clubs" :key="c.id">
             <div class="ic" :style="{ background: c.color }"><i :class="c.icon"></i></div>
             <div class="g"><h4>{{ c.name }}</h4><div class="r">{{ c.myRole }} · 加入于 {{ c.date }}</div></div>
-            <button class="quit" :disabled="busy" @click="quit(c)">退出</button>
+            <button class="quit" :disabled="busy || store.isGuest" @click="quit(c)">退出</button>
           </div>
           <div v-if="!clubs.length" style="color: #94a3b8; text-align: center; padding: 2rem">
             还没有加入任何社团，去 <RouterLink to="/student/clubs" style="color: #4f46e5">社团列表</RouterLink> 看看吧～
@@ -226,7 +237,7 @@ const avatarInitial = computed(() => (profile.name || profile.username || '?')[0
             </select>
           </div>
           <div class="form-row"><label>手机号</label><input v-model="profile.phone" placeholder="11位手机号，如13800138000" maxlength="11" /></div>
-          <button class="save" :disabled="busy" @click="saveProfile">保存修改</button>
+          <button class="save" :disabled="busy || store.isGuest" @click="saveProfile">保存修改</button>
         </div>
 
         <!-- 修改密码 -->
@@ -235,7 +246,7 @@ const avatarInitial = computed(() => (profile.name || profile.username || '?')[0
           <div class="form-row"><label>原密码</label><input type="password" v-model="pwd.old" placeholder="请输入当前密码" /></div>
           <div class="form-row"><label>新密码</label><input type="password" v-model="pwd.new" placeholder="至少 6 位" /></div>
           <div class="form-row"><label>确认新密码</label><input type="password" v-model="pwd.confirm" placeholder="再次输入新密码" /></div>
-          <button class="save" :disabled="busy" @click="changePwd">确认修改</button>
+          <button class="save" :disabled="busy || store.isGuest" @click="changePwd">确认修改</button>
         </div>
       </section>
     </div>
@@ -347,6 +358,19 @@ const avatarInitial = computed(() => (profile.name || profile.username || '?')[0
 .content h2 {
   font-size: 1.25rem;
   margin-bottom: 1.3rem;
+}
+.mode-note {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-bottom: 1.2rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid #fde68a;
+  border-radius: 10px;
+  background: #fffbeb;
+  color: #92400e;
+  font-size: 0.84rem;
+  line-height: 1.55;
 }
 .club-row {
   display: flex;

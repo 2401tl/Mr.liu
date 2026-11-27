@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, watch, onMounted } from "vue";
 import { useRoute, RouterLink } from "vue-router";
+import { useUserStore } from "../../stores/user";
 import { getClub } from "../../api/club";
 import {
   applyClub,
@@ -11,6 +12,7 @@ import {
 } from "../../api/me";
 
 const route = useRoute();
+const store = useUserStore();
 
 const club = ref(null);
 const loading = ref(true);
@@ -67,6 +69,7 @@ function t(msg) {
 
 async function toggle() {
   if (!club.value || pending.value) return;
+  if (store.isGuest) return t("游客体验模式仅供浏览，请登录后再申请入团");
   const c = club.value;
   pending.value = true;
   try {
@@ -102,6 +105,7 @@ async function toggle() {
 const joinLabel = computed(() => {
   const c = club.value;
   if (!c) return "";
+  if (store.isGuest) return "游客浏览 · 不可操作";
   if (c.joined) return "已加入 · 退出";
   if (c.applicationStatus === "审核中") return "申请审核中 · 撤销";
   if (c.applicationStatus === "已通过") return "已加入 · 退出";
@@ -113,6 +117,7 @@ const joinLabel = computed(() => {
 });
 
 async function signup(a) {
+  if (store.isGuest) return t("游客体验模式仅供浏览，请登录后再报名");
   if (a.signupStatus === "已通过") {
     try {
       await cancelSignup(a.id);
@@ -196,7 +201,7 @@ async function signup(a) {
                 club.applicationStatus === '已驳回'),
             busy: pending,
           }"
-          :disabled="pending"
+          :disabled="pending || store.isGuest"
           @click="toggle"
         >
           {{ joinLabel }}
@@ -272,13 +277,16 @@ async function signup(a) {
                     rejected: a.signupStatus === '已驳回',
                   }"
                   :disabled="
+                    store.isGuest ||
                     a.signupStatus === '待审批' ||
                     (!a.signed && a.status !== '报名中')
                   "
                   @click="signup(a)"
                 >
                   {{
-                    a.signupStatus === "已通过"
+                    store.isGuest
+                      ? "游客浏览"
+                      : a.signupStatus === "已通过"
                       ? "已通过 · 取消"
                       : a.signupStatus === "待审批"
                       ? "待审批"
